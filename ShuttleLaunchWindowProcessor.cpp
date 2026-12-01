@@ -642,7 +642,7 @@ namespace ShuttleLWP
 		// Use sv_MECO as input
 
 		VECTOR3 URLS;
-		double GMTLO, TGO, TF, FT, VEX;
+		double GMTLO, TGO, TF, FT, VEX, KFTemp;
 		PEG4A peg4(globconst.R_E, globconst.mu, globconst.J2, globconst.J3, globconst.J4);
 
 		FT = 2.0 * 26700.0;
@@ -650,6 +650,10 @@ namespace ShuttleLWP
 
 		GMTLO = sv_MECO.GMT - inp.PFT;
 		URLS = GetURLS(GMTLO);
+
+		// Disable drag calculations up to OMS-1/MPS dump
+		KFTemp = sv_MECO.KFactor;
+		sv_MECO.KFactor = 0.0;
 
 		//Propagate to ET sep
 		Update(sv_MECO, inp.DTIG_ET_SEP, sv_ET_Sep_pre);
@@ -684,6 +688,9 @@ namespace ShuttleLWP
 			peg4.GetOutputA(sv_OMS1_post.R, sv_OMS1_post.V, VGO_OMS1, TGO, sv_OMS1_post.Weight);
 			sv_OMS1_post.GMT = sv_OMS1_pre.GMT + TGO;
 		}
+
+		// Re-enable drag calculations
+		sv_OMS1_post.KFactor = KFTemp;
 
 		//Propagate to OMS-2 TIG
 		TF = sv_MECO.GMT + inp.OMS2.DTIG;

@@ -59,7 +59,6 @@ enum
     ID_Button_MCT_Delete_Mnvr,
     ID_Button_MCT_Insert_Mnvr,
     wxID_MCT_EDITOR,
-    ID_Button_FDOMFD_Export,
     wxID_comboShuttleLWP_Launchpad,
     ID_Button_Shuttle_LWP_Execute,
     ID_Button_Shuttle_LTP_Execute,
@@ -98,7 +97,6 @@ EVT_BUTTON(ID_Button_MCT_Save, FDSFrame::OnButton_Save_MCT)
 EVT_BUTTON(ID_Button_MCT_Load_Template, FDSFrame::OnButton_MCT_Load_Template)
 EVT_BUTTON(ID_Button_MCT_Delete_Mnvr, FDSFrame::OnButton_MCT_Delete_Maneuver)
 EVT_BUTTON(ID_Button_MCT_Insert_Mnvr, FDSFrame::OnButton_MCT_Insert_Maneuver)
-EVT_BUTTON(ID_Button_FDOMFD_Export, FDSFrame::OnButton_FDOMFD_Export)
 EVT_CHOICE(wxID_comboShuttleLWP_Launchpad, FDSFrame::OnCombo_ShuttleLWP_Launchpad)
 EVT_BUTTON(ID_Button_Shuttle_LWP_Execute, FDSFrame::OnButton_ShuttleLWP_LWP_Execute)
 EVT_BUTTON(ID_Button_Shuttle_LTP_Execute, FDSFrame::OnButton_ShuttleLWP_LTP_Execute)
@@ -1248,9 +1246,6 @@ void FDSFrame::AddOMPPage()
 
     new wxButton(panel3, ID_Button_MCT_Save, wxT("Save"),
         wxPoint(450, Y), wxDefaultSize);
-
-    new wxButton(panel3, ID_Button_FDOMFD_Export, wxT("Export for FDO MFD"),
-        wxPoint(550, Y), wxDefaultSize);
 }
 
 void FDSFrame::AddSkylabLWPPage()
@@ -3011,146 +3006,6 @@ void FDSFrame::OnMCTEditorCellChange(wxGridEvent& event)
     bMCTWasChanged = true;
 }
 
-void FDSFrame::OnButton_FDOMFD_Export(wxCommandEvent& event)
-{
-    if (core->IsInitialized() == false)
-    {
-        SetStatusText("Date not initialized!");
-        return;
-    }
-
-    // Ask for Shuttle name input
-    wxTextEntryDialog dialog1(this, "Enter the name of the Shuttle:", "Shuttle vessel name input", wxEmptyString, wxOK | wxCANCEL);
-    if (dialog1.ShowModal() != wxID_OK)
-    {
-        return;
-    }
-    wxString ShuttleName = dialog1.GetValue();
-
-    // Ask for Target name input
-    wxTextEntryDialog dialog2(this, "Enter the name of the target:", "Target vessel name input", wxEmptyString, wxOK | wxCANCEL);
-    if (dialog2.ShowModal() != wxID_OK)
-    {
-        return;
-    }
-    wxString TargetName = dialog2.GetValue();
-
-    wxString str = textOMP_MCT->GetLineText(0);
-    wxString project = textProjectFile->GetLineText(0);
-    wxString path = "Projects/" + project + "/";
-    wxString filepath = path + str;
-
-    if (!wxFile::Exists(filepath))
-    {
-        SetStatusText("MCT file does not exist!");
-        return;
-    }
-
-    OMP::ManeuverConstraintsTableString ManeuverConstraintsInput;
-    OMP::ManeuverConstraintsTableParsed tab_out;
-    std::string errormessage;
-
-    if (core->ReadMCTFile(filepath.ToStdString(), ManeuverConstraintsInput))
-    {
-        SetStatusText("Could not read MCT file!");
-        return;
-    }
-
-    OrbMech::GlobalConstants globtemp;
-    OrbMech::SessionConstants sesstemp;
-    OMP::OrbitalManeuverProcessor omp(globtemp, sesstemp);
-
-    if (omp.ParseManeuverConstraintsTable(ManeuverConstraintsInput, tab_out, errormessage))
-    {
-        wxString Output;
-        Output << errormessage;
-
-        SetStatusText(Output);
-        return;
-    }
-
-    // Read GMTLO from OMP input
-    double GMTLO, hh, mm, ss;
-    if (GetHHMMSS(textOMP_GMTLO, "GMTLO", &GMTLO)) return;
-    OrbMech::SS2HHMMSS(GMTLO, hh, mm, ss);
-
-    std::string line;
-    std::vector<std::string> array;
-
-    array.push_back("LAUNCHDATE0 " + std::to_string(core->GetSessionConstants()->Year));
-    array.push_back("LAUNCHDATE1 " + std::to_string(core->GetSessionConstants()->DayOfYear));
-    array.push_back("LAUNCHDATE2 " + std::to_string((int)(hh)));
-    array.push_back("LAUNCHDATE3 " + std::to_string((int)(mm)));
-    array.push_back("LAUNCHDATE4 " + std::to_string(ss));
-    array.push_back("SHUTTLE " + ShuttleName.ToStdString());
-    array.push_back("TARGET " + TargetName.ToStdString());
-    array.push_back("NONSPHERICAL 1");
-    array.push_back("START_MCT");
-    for (unsigned i = 0; i < tab_out.Entries.size(); i++)
-    {
-        line = tab_out.Entries[i].name + " " + std::to_string(tab_out.Entries[i].type) + " " + std::to_string(tab_out.Entries[i].threshold) + " " + std::to_string(tab_out.Entries[i].thresh_num);
-
-        for (unsigned j = 0; j < 4; j++)
-        {
-            if (j < tab_out.Entries[i].secondaries.size())
-            {
-                line += " " + OMP::GetSecondaryName(tab_out.Entries[i].secondaries[j].type) + " " + std::to_string(tab_out.Entries[i].secondaries[j].value);
-            }
-            else
-            {
-                line += " NSEC 0.000000";
-            }
-        }
-
-        array.push_back(line);
-    }
-    array.push_back("END_MCT");
-
-    // Save to file
-    // Filename
-    str = project + ".txt";
-    filepath = path + "Outputs/" + str;
-
-    wxTextFile file(filepath);
-
-    if (!file.Exists())
-    {
-        file.Create();
-    }
-    else
-    {
-        wxMessageDialog dialog(NULL, wxT("The file already exists. Overwrite?"),
-            wxT("Save file"),
-            wxNO_DEFAULT | wxYES_NO);
-
-        switch (dialog.ShowModal())
-        {
-        case wxID_YES:
-            break;
-        default:
-            return;
-        }
-    }
-
-    if (!file.Open())
-    {
-        SetStatusText("Could not open file for export!");
-        return;
-    }
-
-    file.Clear();
-
-    for (unsigned i = 0; i < array.size(); i++)
-    {
-        file.AddLine(array[i]);
-    }
-
-    file.Write();
-    file.Close();
-
-    SetStatusText("File export successful!");
-}
-
 void FDSFrame::OnCombo_ShuttleLWP_Launchpad(wxCommandEvent& event)
 {
     switch (comboShuttleLWP_Launchpad->GetSelection())
@@ -3318,6 +3173,14 @@ void FDSFrame::ShuttleLWP_Execute(bool IsLW)
 
 void FDSFrame::OnButton_ShuttleLWP_Export(wxCommandEvent& event)
 {
+    // Write FDO MFD mission file
+    if (ExportFDOMFDMissionFile())
+    {
+        SetStatusText("Shuttle LWP export failed!");
+        return;
+    }
+
+    // File with targeting data
     if (core->ShuttleLTPExport())
     {
         SetStatusText("Shuttle LWP export failed!");
@@ -3325,6 +3188,99 @@ void FDSFrame::OnButton_ShuttleLWP_Export(wxCommandEvent& event)
     }
 
     SetStatusText("Shuttle LWP export success!");
+}
+
+int FDSFrame::ExportFDOMFDMissionFile()
+{
+    // FDO MFD mission file
+    wxString str, filepath;
+    wxString project = textProjectFile->GetLineText(0);
+    wxString path = "Projects/" + project + "/";
+
+    if (core->IsInitialized() == false)
+    {
+        SetStatusText("Date not initialized!");
+        return 1;
+    }
+
+    // Ask for Shuttle name input
+    wxTextEntryDialog dialog1(this, "Enter the name of the Shuttle:", "Shuttle vessel name input", wxEmptyString, wxOK | wxCANCEL);
+    if (dialog1.ShowModal() != wxID_OK)
+    {
+        return 2;
+    }
+    wxString ShuttleName = dialog1.GetValue();
+
+    // Ask for Target name input
+    wxTextEntryDialog dialog2(this, "Enter the name of the target:", "Target vessel name input", wxEmptyString, wxOK | wxCANCEL);
+    if (dialog2.ShowModal() != wxID_OK)
+    {
+        return 3;
+    }
+    wxString TargetName = dialog2.GetValue();
+
+    double GMTLO, hh, mm, ss;
+    if (GetHHMMSS(textShuttleLWP_LT_GMTLO, "GMTLO", &GMTLO))
+    {
+        return 4;
+    }
+    OrbMech::SS2HHMMSS(GMTLO, hh, mm, ss);
+
+    std::vector<std::string> array;
+
+    array.push_back("LAUNCHDATE0 " + std::to_string(core->GetSessionConstants()->Year));
+    array.push_back("LAUNCHDATE1 " + std::to_string(core->GetSessionConstants()->DayOfYear));
+    array.push_back("LAUNCHDATE2 " + std::to_string((int)(hh)));
+    array.push_back("LAUNCHDATE3 " + std::to_string((int)(mm)));
+    array.push_back("LAUNCHDATE4 " + std::to_string(ss));
+    array.push_back("EDT " + std::to_string(core->GetSessionConstants()->EDT));
+    array.push_back("SHUTTLE " + ShuttleName.ToStdString());
+    array.push_back("TARGET " + TargetName.ToStdString());
+    array.push_back("NONSPHERICAL 1");
+
+    // Save to file
+    // Filename
+    str = project + ".txt";
+    filepath = path + "Outputs/" + str;
+
+    wxTextFile file(filepath);
+
+    if (!file.Exists())
+    {
+        file.Create();
+    }
+    else
+    {
+        wxMessageDialog dialog(NULL, wxT("The file already exists. Overwrite?"),
+            wxT("Save file"),
+            wxNO_DEFAULT | wxYES_NO);
+
+        switch (dialog.ShowModal())
+        {
+        case wxID_YES:
+            break;
+        default:
+            return 5;
+        }
+    }
+
+    if (!file.Open())
+    {
+        SetStatusText("Could not open file for export!");
+        return 6;
+    }
+
+    file.Clear();
+
+    for (unsigned i = 0; i < array.size(); i++)
+    {
+        file.AddLine(array[i]);
+    }
+
+    file.Write();
+    file.Close();
+
+    return 0;
 }
 
 void FDSFrame::OnButtonShuttleLWPSaveStateVector(wxCommandEvent& event)

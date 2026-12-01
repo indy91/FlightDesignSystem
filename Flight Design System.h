@@ -62,11 +62,11 @@ public:
     void OnButton_MCT_Delete_Maneuver(wxCommandEvent& event);
     void OnButton_MCT_Insert_Maneuver(wxCommandEvent& event);
     void OnMCTEditorCellChange(wxGridEvent& event);
-    void OnButton_FDOMFD_Export(wxCommandEvent& event);
     void OnCombo_ShuttleLWP_Launchpad(wxCommandEvent& event);
     void OnButton_ShuttleLWP_LWP_Execute(wxCommandEvent& event);
     void OnButton_ShuttleLWP_LTP_Execute(wxCommandEvent& event);
     void OnButton_ShuttleLWP_Export(wxCommandEvent& event);
+    int ExportFDOMFDMissionFile();
     void OnButtonShuttleLWPSaveStateVector(wxCommandEvent& event);
     void OnButtonShuttleLWPLoadInputs(wxCommandEvent& event);
     void ChangeLoadSVPageLabels(wxCommandEvent& event);

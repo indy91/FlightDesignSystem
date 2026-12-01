@@ -288,7 +288,7 @@ int Core::LWPExportForLVDC(std::string inputs[])
 	double GMTSCEN, MJDSCEN;
 
 	GMTSCEN = LWPSummaryTable.GMTLO - 4.0 * 3600.0;
-	MJDSCEN = sescnst.GMTBASE + GMTSCEN / 24.0 / 3600.0;
+	MJDSCEN = sescnst.GMTBASE_TDB + GMTSCEN / 24.0 / 3600.0;
 
 	EnckeIntegratorInput in;
 	EnckeIntegratorOutput out;
@@ -563,7 +563,7 @@ int Core::ShuttleLTPExport()
 	char buf[1024];
 
 	GMT_9min = LTP_Outputs.GMTLO - 540.1;
-	MJD_9min = sescnst.GMTBASE + GMT_9min / 24.0 / 3600.0;
+	MJD_9min = sescnst.GMTBASE_TDB + GMT_9min / 24.0 / 3600.0;
 
 	EnckeIntegratorInput in;
 	EnckeIntegratorOutput out;
@@ -587,7 +587,7 @@ int Core::ShuttleLTPExport()
 	sv_T_9min.V = mul(sescnst.M_TEG_TO_J2000, out.V);
 
 	GMT_31sec = LTP_Outputs.GMTLO - 31.1;
-	MJD_31sec = sescnst.GMTBASE + GMT_31sec / 24.0 / 3600.0;
+	MJD_31sec = sescnst.GMTBASE_TDB + GMT_31sec / 24.0 / 3600.0;
 
 	in.dt = GMT_31sec - LTP_Outputs.sv_T.GMT;
 
@@ -610,8 +610,10 @@ int Core::ShuttleLTPExport()
 	//Write to file
 	sprintf_s(buf, "%04d-%02d-%02d", sescnst.Year, sescnst.Month, sescnst.Day);
 	myfile << "Shuttle launch targeting for " << buf << std::endl;
+	OrbMech::GMT2String4(buf, LTP_Outputs.GMTLO + sescnst.EDT);
+	myfile << "GMTLO = " << buf << " (Current SSV Mission Editor)" << std::endl;
 	OrbMech::GMT2String4(buf, LTP_Outputs.GMTLO);
-	myfile << "GMTLO = " << buf << std::endl << std::endl;
+	myfile << "GMTLO = " << buf << " (Future SSV Mission Editor)" << std::endl << std::endl;
 
 	myfile << "SCENARIO DATA" << std::endl << std::endl;
 
@@ -645,7 +647,9 @@ int Core::ShuttleLTPExport()
 	myfile << "Velocity (m/s) " << buf << std::endl;
 	sprintf_s(buf, "%.4lf", LTP_Outputs.GMECO * OrbMech::DEG);
 	myfile << "Flight Path Angle (deg) " << buf << std::endl;
-	sprintf_s(buf, "GMTLO Ref %.3lf", LTP_Outputs.GMTLO + sescnst.DayOfYear * 24.0 * 3600.0);
+	sprintf_s(buf, "GMTLO Ref %.3lf (Current SSV Mission Editor)", LTP_Outputs.GMTLO + sescnst.EDT + sescnst.DayOfYear * 24.0 * 3600.0);
+	myfile << buf << std::endl;
+	sprintf_s(buf, "GMTLO Ref %.3lf (Future SSV Mission Editor)", LTP_Outputs.GMTLO + sescnst.DayOfYear * 24.0 * 3600.0);
 	myfile << buf << std::endl;
 	sprintf_s(buf, "%.8lf %.8lf %.8lf", IY_MECO_M50.x, IY_MECO_M50.y, IY_MECO_M50.z);
 	myfile << "IY Vector (M50) " << buf << std::endl;
@@ -849,7 +853,7 @@ int Core::RunSkylabLWP(std::string inputs[], std::vector<std::vector<std::string
 
 int Core::AgeOfStateVector(std::string inputs[], double& age) const
 {
-	if (sescnst.GMTBASE == 0.0) return 1;
+	if (sescnst.GMTBASE_UTC == 0.0) return 1;
 
 	OrbMech::StateVector sv;
 	std::string ProjectFolder, file;
@@ -913,7 +917,7 @@ int Core::GetEphemerisDT(double& EDT) const
 	static const int NMAX = 28;
 
 	// Out of bounds check
-	if (sescnst.GMTBASE < MJD[0])
+	if (sescnst.GMTBASE_UTC < MJD[0])
 	{
 		return 1;
 	}
@@ -924,7 +928,7 @@ int Core::GetEphemerisDT(double& EDT) const
 	i = 0;
 	DAT = 9.0;
 
-	while (i < NMAX && sescnst.GMTBASE > MJD[i])
+	while (i < NMAX && sescnst.GMTBASE_UTC > MJD[i])
 	{
 		DAT += 1.0;
 		i++;
@@ -1034,13 +1038,14 @@ int Core::SetSessionConstants(int world, int Year, int Month, int Day, double ED
 	//Calculate base MJD
 	int DayOfYear;
 	DayOfYear = OrbMech::dayofyear(Year, Month, Day);
-	sescnst.GMTBASE = OrbMech::Date2MJD(Year, DayOfYear, 0, 0, 0.0);
+	sescnst.GMTBASE_UTC = OrbMech::Date2MJD(Year, DayOfYear, 0, 0, 0.0);
+	sescnst.GMTBASE_TDB = sescnst.GMTBASE_UTC + EDT / (24.0 * 3600.0);
 	sescnst.GMTLO = 0.0;
 
 	if (world == 2)
 	{
 		// Real
-		MATRIX3 RNP = OrbMech::B1950InertialToPseudoBodyFixed(sescnst.GMTBASE, EDT);
+		MATRIX3 RNP = OrbMech::B1950InertialToPseudoBodyFixed(sescnst.GMTBASE_UTC, EDT);
 		MATRIX3 B1950_to_J2000_equ = _M(0.9999256794956877, -0.0111814832204662, -0.0048590038153592,
 			0.0111814832391717, 0.9999374848933135, -0.0000271625947142,
 			0.0048590037723143, -0.0000271702937440, 0.9999881946023742);
@@ -1063,7 +1068,7 @@ int Core::SetSessionConstants(int world, int Year, int Month, int Day, double ED
 	{
 		// Orbiter
 		// TEG to J2000 ecliptic (left handed)
-		MATRIX3 M_EFTOECL_AT_EPOCH = OrbMech::GetRotationMatrix(globcnst, sescnst.GMTBASE);
+		MATRIX3 M_EFTOECL_AT_EPOCH = OrbMech::GetRotationMatrix(globcnst, sescnst.GMTBASE_TDB);
 		// M50 to J2000 (left handed)
 		MATRIX3 M_M50TOECL = OrbMech::GetObliquityMatrix(globcnst, 33281.923357);
 		// TEG to M50 (right handed)
@@ -1197,7 +1202,7 @@ int Core::LoadStateVector(std::string file, OrbMech::StateVector &sv) const
 				sv.V = mul(Rot, sv_temp.V);
 			}
 
-			sv.GMT = (sv_temp.GMT - sescnst.GMTBASE) * 24.0 * 3600.0; //MJD to GMT
+			sv.GMT = (sv_temp.GMT - sescnst.GMTBASE_TDB) * 24.0 * 3600.0; //MJD to GMT
 		}
 	}
 	else
@@ -1245,7 +1250,7 @@ int Core::LoadStateVector(std::string file, OrbMech::StateVector &sv) const
 		sv.V = mul(M_TEME_PEF, sv.V);
 
 		// Convert from Earth fixed to TEG
-		sv.GMT = (OrbMech::JD2MJD(JD_UTC) - sescnst.GMTBASE) * 86400.0;
+		sv.GMT = (OrbMech::JD2MJD(JD_UTC) - sescnst.GMTBASE_UTC) * 86400.0;
 
 		if (sescnst.TimeSystem == 2)
 		{

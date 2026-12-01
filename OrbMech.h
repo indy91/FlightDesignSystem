@@ -93,8 +93,10 @@ namespace OrbMech
 
 	struct SessionConstants
 	{
-		// MJD at midnight before launch, days
-		double GMTBASE;
+		// MJD (UTC) at midnight before launch, days
+		double GMTBASE_UTC;
+		// MJD (TDB) at midnight before launch, days
+		double GMTBASE_TDB;
 		// Rotation matrix from TEG (true-equator and Greenwich meridian of date) to M50, right handed
 		MATRIX3 M_TEG_TO_M50;
 		// Rotation matrix from TEG (true-equator and Greenwich meridian of date) to J2000 ecliptic, right handed

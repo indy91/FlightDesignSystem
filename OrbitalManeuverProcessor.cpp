@@ -2412,7 +2412,7 @@ int OrbitalManeuverProcessor::Sunrise(OrbMech::StateVector sv0, bool rise, bool 
 
 	do
 	{
-		R_S = unit(OrbMech::SUN(sesconst.GMTBASE, sv.GMT, sesconst.M_TEG_TO_M50));
+		R_S = unit(OrbMech::SUN(sesconst.GMTBASE_TDB, sv.GMT, sesconst.M_TEG_TO_M50));
 		r = length(sv.R);
 
 		H = unit(crossp(sv.R, sv.V));
