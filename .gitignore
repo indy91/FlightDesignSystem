@@ -1,4 +1,8 @@
-Release
-Debug
-.vs
-*.vcxproj.user
+*.dll
+*.exe
+*.ilk
+*.pdb
+.vs/
+out/
+output/
+Projects/

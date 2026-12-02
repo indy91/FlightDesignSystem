@@ -228,6 +228,7 @@ OrbitalManeuverProcessor::OrbitalManeuverProcessor(OrbMech::GlobalConstants& cns
 	recycle = false;
 	DEBUG = false;
 	GMTTEMP = 0.0;
+	std::strcpy(Buffer, "");
 }
 
 void OrbitalManeuverProcessor::Init(const OMPInputs& in)

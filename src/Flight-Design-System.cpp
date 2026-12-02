@@ -18,7 +18,7 @@ program. If not, see <https://www.gnu.org/licenses/>.
 // Flight Design System.cpp : Defines the entry point for the application.
 //
 
-#include "Flight Design System.h"
+#include "Flight-Design-System.h"
 #include "Core.h"
 #include "OrbitalManeuverProcessor.h"
 #include <iostream>
@@ -29,6 +29,7 @@ program. If not, see <https://www.gnu.org/licenses/>.
 #include "wx/dir.h"
 #include <wx/tokenzr.h>
 #include "wx/statline.h"
+#include <wx/stdpaths.h>
 
 enum
 {
@@ -1892,7 +1893,7 @@ void FDSFrame::OnButtonLWPSaveStateVector(wxCommandEvent& event)
     {
         wxString str = dialog.GetValue();
         wxString project = textProjectFile->GetLineText(0);
-        wxString path = "Projects/" + project + "/State Vectors/";
+        wxString path = "../Projects/" + project + "/State Vectors/";
         wxString filepath = path + str;
 
         //Save file
@@ -2140,7 +2141,7 @@ void LoadCheckBox(wxFileConfig* config, wxCheckBox* ctrl, wxString str)
 void FDSFrame::OnButton_Save(wxCommandEvent& event)
 {
     wxString project = textProjectFile->GetLineText(0);
-    wxString folder = "Projects/" + project;
+    wxString folder = "../Projects/" + project;
     wxString file = folder + "/" + project + ".ini";
 
     //Check if folder needs to be created
@@ -2196,7 +2197,7 @@ void FDSFrame::OnButton_Save(wxCommandEvent& event)
 void FDSFrame::OnButton_Load(wxCommandEvent& event)
 {
     wxString project = textProjectFile->GetLineText(0);
-    wxString file = "Projects/" + project + "/" + project + ".ini";
+    wxString file = "../Projects/" + project + "/" + project + ".ini";
 
     wxFileConfig* config = new wxFileConfig("FDS", wxEmptyString, file, wxEmptyString, wxCONFIG_USE_LOCAL_FILE | wxCONFIG_USE_RELATIVE_PATH);
 
@@ -2247,7 +2248,7 @@ void FDSFrame::ReloadStateVectorPage()
     StateVectorList->DeleteAllItems();
 
     wxString project = textProjectFile->GetLineText(0);
-    wxString path = "Projects/" + project + "/State Vectors/";
+    wxString path = "../Projects/" + project + "/State Vectors/";
 
     wxDir dir(path);
 
@@ -2287,7 +2288,7 @@ void FDSFrame::StateVectorSelected(wxListEvent& event)
     wxString str = item.GetText();
 
     wxString project = textProjectFile->GetLineText(0);
-    wxString path = "Projects/" + project + "/State Vectors/";
+    wxString path = "../Projects/" + project + "/State Vectors/";
 
     wxString filepath = path + str;
 
@@ -2319,7 +2320,7 @@ void FDSFrame::OnButton_StateVector_Save(wxCommandEvent& event)
 
     if (project == "" || filename == "") return;
 
-    wxString filepath = "Projects/" + project + "/State Vectors/" + filename;
+    wxString filepath = "../Projects/" + project + "/State Vectors/" + filename;
 
     wxTextFile file(filepath);
     if (!file.Open())
@@ -2352,7 +2353,7 @@ void FDSFrame::OnButton_StateVector_New(wxCommandEvent& event)
     {
         wxString filename = dialog.GetValue();
         wxString project = textProjectFile->GetLineText(0);
-        wxString filepath = "Projects/" + project + "/State Vectors/" + filename;
+        wxString filepath = "../Projects/" + project + "/State Vectors/" + filename;
 
         wxTextFile file(filepath);
 
@@ -2810,7 +2811,7 @@ void FDSFrame::OnButton_View_MCT(wxCommandEvent& event)
 {
     wxString str = textOMP_MCT->GetLineText(0);
     wxString project = textProjectFile->GetLineText(0);
-    wxString path = "Projects/" + project + "/";
+    wxString path = "../Projects/" + project + "/";
     wxString filepath = path + str;
 
     if (!wxFile::Exists(filepath))
@@ -2910,7 +2911,7 @@ void FDSFrame::OnButton_Save_MCT(wxCommandEvent& event)
 
     wxString str = textOMP_MCT->GetLineText(0);
     wxString project = textProjectFile->GetLineText(0);
-    wxString path = "Projects/" + project + "/";
+    wxString path = "../Projects/" + project + "/";
     wxString filepath = path + str;
 
     //Save file
@@ -2956,13 +2957,22 @@ void FDSFrame::OnButton_Save_MCT(wxCommandEvent& event)
 
 void FDSFrame::OnButton_MCT_Load_Template(wxCommandEvent& event)
 {
-    wxString workingDir = wxGetCwd();
+    // Name of path to executable
+    wxFileName exePath(wxStandardPaths::Get().GetExecutablePath());
+    wxString baseDir = exePath.GetPath();
+
+    // Relative path to OMP templates
+    wxFileName startDir(baseDir, "");
+    startDir.RemoveLastDir();
+    startDir.AppendDir("Templates");
+    startDir.AppendDir("OMP");
+    startDir.Normalize();
+
     wxString caption = "Choose a MCT template";
     wxString wildcard = "Text files (*.txt)|*.txt";
-    wxString defaultDir = workingDir + "\\Templates\\OMP";
     wxString defaultFilename = wxEmptyString;
 
-    wxFileDialog dialog(this, caption, defaultDir, defaultFilename, wildcard, wxFD_OPEN | wxFD_FILE_MUST_EXIST);
+    wxFileDialog dialog(this, caption, startDir.GetFullPath(), defaultFilename, wildcard, wxFD_OPEN | wxFD_FILE_MUST_EXIST);
 
     if (dialog.ShowModal() != wxID_OK) return;
 
@@ -3195,7 +3205,7 @@ int FDSFrame::ExportFDOMFDMissionFile()
     // FDO MFD mission file
     wxString str, filepath;
     wxString project = textProjectFile->GetLineText(0);
-    wxString path = "Projects/" + project + "/";
+    wxString path = "../Projects/" + project + "/";
 
     if (core->IsInitialized() == false)
     {
@@ -3297,7 +3307,7 @@ void FDSFrame::OnButtonShuttleLWPSaveStateVector(wxCommandEvent& event)
     {
         wxString str = dialog.GetValue();
         wxString project = textProjectFile->GetLineText(0);
-        wxString path = "Projects/" + project + "/State Vectors/";
+        wxString path = "../Projects/" + project + "/State Vectors/";
         wxString filepath = path + str;
 
         //Save file
@@ -3589,7 +3599,7 @@ void FDSFrame::OnButton_LoadSV_Save(wxCommandEvent& event)
 
     wxString str = dialog.GetValue();
     wxString project = textProjectFile->GetLineText(0);
-    wxString path = "Projects/" + project + "/State Vectors/";
+    wxString path = "../Projects/" + project + "/State Vectors/";
     wxString filepath = path + str;
 
     //Save file

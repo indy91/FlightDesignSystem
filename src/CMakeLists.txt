@@ -1,0 +1,24 @@
+add_subdirectory(SGP4)
+target_sources(Flight-Design-System
+  PRIVATE
+  Constants.h
+  Core.h
+  Core.cpp
+  EnckeIntegrator.h
+  EnckeIntegrator.cpp
+  FDSOutputDialog.h
+  FDSOutputDialog.cpp
+  Flight-Design-System.h
+  Flight-Design-System.cpp
+  LaunchWindowProcessor.h
+  LaunchWindowProcessor.cpp
+  OrbitalManeuverProcessor.h
+  OrbitalManeuverProcessor.cpp
+  OrbMech.h
+  OrbMech.cpp
+  ShuttleLaunchWindowProcessor.h
+  ShuttleLaunchWindowProcessor.cpp
+  SkylabLaunchWindowProcessor.h
+  SkylabLaunchWindowProcessor.cpp
+  VectorMath.h
+)

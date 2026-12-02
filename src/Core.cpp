@@ -78,7 +78,7 @@ int Core::RunLWP(std::string inputs[], std::vector<std::vector<std::string>>& da
 	LWP::LWPInputs in;
 	LWP::LWPOutputs out;
 
-	ProjectFolder = "Projects/" + inputs[0] + "/";
+	ProjectFolder = "../Projects/" + inputs[0] + "/";
 
 	if (LoadStateVector(ProjectFolder + "State Vectors/" + inputs[1], in.TRGVEC)) return 1;
 	in.CKFactor = std::stod(inputs[2]);
@@ -361,7 +361,7 @@ int Core::RunShuttleLWP(bool IsLW, std::string strInputs[], double* dInputs, int
 	ShuttleLWP::ShuttleLWPInputs in;
 	bool UseDrag;
 
-	ProjectFolder = "Projects/" + strInputs[0] + "/";
+	ProjectFolder = "../Projects/" + strInputs[0] + "/";
 
 	if (LoadStateVector(ProjectFolder + "State Vectors/" + strInputs[1], in.sv_T)) return 1;
 
@@ -717,7 +717,7 @@ bool Core::RunOMP(std::string inputs[], std::string& errormessage, std::vector<s
 	int hh, mm, err;
 	double ss;
 
-	ProjectFolder = "Projects/" + inputs[0] + "/";
+	ProjectFolder = "../Projects/" + inputs[0] + "/";
 
 	if (sscanf_s(inputs[1].c_str(), "%d:%d:%lf", &hh, &mm, &ss) != 3)
 	{
@@ -774,7 +774,7 @@ int Core::RunSkylabLWP(std::string inputs[], std::vector<std::vector<std::string
 	SkylabLWP::SkylabLWPOutputs out;
 	SkylabLWP::SkylabLaunchWindowProcessor slwp(globcnst, sescnst);
 
-	ProjectFolder = "Projects/" + inputs[0] + "/";
+	ProjectFolder = "../Projects/" + inputs[0] + "/";
 
 	if (LoadStateVector(ProjectFolder + "State Vectors/" + inputs[1], in.sv_T)) return 1;
 	in.CKFactor = std::stod(inputs[2]);
@@ -858,7 +858,7 @@ int Core::AgeOfStateVector(std::string inputs[], double& age) const
 	OrbMech::StateVector sv;
 	std::string ProjectFolder, file;
 
-	ProjectFolder = "Projects/" + inputs[0] + "/";
+	ProjectFolder = "../Projects/" + inputs[0] + "/";
 	file = inputs[1];
 
 	if (LoadStateVector(ProjectFolder + "State Vectors/" + file, sv)) return 2;
