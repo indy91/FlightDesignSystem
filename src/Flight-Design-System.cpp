@@ -1154,7 +1154,7 @@ void FDSFrame::AddOMPPage()
     Y = minY;
 
     new wxStaticText(panel3, wxID_ANY, "GMTLO", wxPoint(minX, Y + difftext));
-    Add(textOMP_GMTLO = new wxTextCtrl(panel3, wxID_ANY, "13:00:00.000", wxPoint(minX + diffX, Y)), "/OMP/GMTLO");
+    Add(textOMP_GMTLO = new wxTextCtrl(panel3, wxID_ANY, "17:00:00.000", wxPoint(minX + diffX, Y)), "/OMP/GMTLO");
     textOMP_GMTLO->SetToolTip(wxT("Lift-off time"));
     new wxStaticText(panel3, wxID_ANY, "GMT", wxPoint(minX + diffunit, Y + difftext));
     Y += diffY;
@@ -1165,7 +1165,7 @@ void FDSFrame::AddOMPPage()
     Y += diffY;
 
     new wxStaticText(panel3, wxID_ANY, "Target", wxPoint(minX, Y + difftext));
-    Add(textOMP_Target = new wxTextCtrl(panel3, wxID_ANY, "Skylab.txt", wxPoint(minX + diffX, Y)), "/OMP/Target");
+    Add(textOMP_Target = new wxTextCtrl(panel3, wxID_ANY, "Skylab May 15.txt", wxPoint(minX + diffX, Y)), "/OMP/Target");
     textOMP_Target->SetToolTip(wxT("Target state vector file"));
     Y += diffY;
 
