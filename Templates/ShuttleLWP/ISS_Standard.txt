@@ -1,0 +1,36 @@
+Launch Window/Targeting Processor Inputs:
+
+PFA 14.4
+PFT 00:08:22.0
+RAD 21241699.5
+VEL 25819.0
+FPA 0.604000
+
+OMS-1
+DTIG 00:02:00.0
+C1 0.0
+C2 0.0
+HT 120.0
+THETA-T 133.0
+
+OMS-2
+DTIG 00:29:58.0
+C1 0.0
+C2 0.0
+HT 92.0
+THETA-T 315.0
+
+I-Loads:
+DTIG_OMS 102.0 1780.0
+HTGT_OMS 729133.9 559002.6
+THETA_OMS 2.321288 5.497787
+C1_OMS 0.0 0.0
+C2_OMS 0.0 0.0
+
+SSV Legacy MECO:
+Inclination (deg) 51.60
+Altitude (m) 103460
+Velocity (m/s) 7869.63120
+Flight Path Angle (deg) 0.60400
+Earth-Fixed IY:
+IY Vector 0.75711942 -0.20235022 -0.62114778

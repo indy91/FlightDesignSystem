@@ -78,7 +78,7 @@ int Core::RunLWP(std::string inputs[], std::vector<std::vector<std::string>>& da
 	LWP::LWPInputs in;
 	LWP::LWPOutputs out;
 
-	ProjectFolder = "../Projects/" + inputs[0] + "/";
+	std::string ProjectFolder = GetProjectFolder(inputs[0]);
 
 	if (LoadStateVector(ProjectFolder + "State Vectors/" + inputs[1], in.TRGVEC)) return 1;
 	in.CKFactor = std::stod(inputs[2]);
@@ -243,20 +243,22 @@ int Core::RunLWP(std::string inputs[], std::vector<std::vector<std::string>>& da
 
 	return 0;
 }
-int Core::SaveLWPStateVector(std::string filename)
+int Core::SaveLWPStateVector(const std::string& projectName, const std::string& filename)
 {
 	if (PVTABC.GMT != 0.0)
 	{
+		std::string ProjectFolder = GetProjectFolder(projectName);
+
 		SaveStateVector(ProjectFolder + "State Vectors/" + filename, PVTABC);
 		return 0;
 	}
 	return 1;
 }
 
-int Core::LWPExportForLVDC(std::string inputs[])
+int Core::LWPExportForLVDC(const std::string& projectName, std::string inputs[])
 {
 	std::ofstream myfile;
-	std::string file;
+	std::string ProjectFolder, file;
 	double LaunchScenarioDT;
 
 	if (!Initialized) return 1;
@@ -266,6 +268,7 @@ int Core::LWPExportForLVDC(std::string inputs[])
 	}
 	if (ParseGMT(inputs[0], LaunchScenarioDT)) return 1;
 
+	ProjectFolder = GetProjectFolder(projectName);
 	file = ProjectFolder + "Outputs/LVDC.txt";
 
 	myfile.open(file);
@@ -361,7 +364,7 @@ int Core::RunShuttleLWP(bool IsLW, std::string strInputs[], double* dInputs, int
 	ShuttleLWP::ShuttleLWPInputs in;
 	bool UseDrag;
 
-	ProjectFolder = "../Projects/" + strInputs[0] + "/";
+	std::string ProjectFolder = "../Projects/" + strInputs[0] + "/";
 
 	if (LoadStateVector(ProjectFolder + "State Vectors/" + strInputs[1], in.sv_T)) return 1;
 
@@ -544,14 +547,15 @@ int Core::RunShuttleLWP(bool IsLW, std::string strInputs[], double* dInputs, int
 	return 0;
 }
 
-int Core::ShuttleLTPExport()
+int Core::ShuttleLTPExport(const std::string& projectName)
 {
 	if (!Initialized) return 1;
 	if (LTP_Outputs.Error != 0) return 1;
 
 	std::ofstream myfile;
-	std::string file;
+	std::string ProjectFolder, file;
 
+	ProjectFolder = GetProjectFolder(projectName);
 	file = ProjectFolder + "Outputs/ShuttleTargeting.txt";
 
 	myfile.open(file);
@@ -610,6 +614,7 @@ int Core::ShuttleLTPExport()
 	//Write to file
 	sprintf_s(buf, "%04d-%02d-%02d", sescnst.Year, sescnst.Month, sescnst.Day);
 	myfile << "Shuttle launch targeting for " << buf << std::endl;
+	myfile << "TDB minus UTC Constant = " << sescnst.EDT << " sec" << std::endl;
 	OrbMech::GMT2String4(buf, LTP_Outputs.GMTLO + sescnst.EDT);
 	myfile << "GMTLO = " << buf << " (Current SSV Mission Editor)" << std::endl;
 	OrbMech::GMT2String4(buf, LTP_Outputs.GMTLO);
@@ -699,10 +704,12 @@ int Core::ShuttleLTPExport()
 	return 0;
 }
 
-int Core::SaveShuttleLWPStateVector(std::string filename)
+int Core::SaveShuttleLWPStateVector(const std::string& projectName, const std::string& filename)
 {
 	if (LTP_Outputs.sv_C_OMS1.GMT != 0.0)
 	{
+		std::string ProjectFolder = GetProjectFolder(projectName);
+
 		SaveStateVector(ProjectFolder + "State Vectors/" + filename, LTP_Outputs.sv_C_OMS1);
 		return 0;
 	}
@@ -713,11 +720,12 @@ bool Core::RunOMP(std::string inputs[], std::string& errormessage, std::vector<s
 {
 	OMP::OMPInputs in;
 	OMP::OMPOutputs out;
+	OMP::ManeuverConstraintsTableInput ManeuverConstraintsInput;
 	OMP::OrbitalManeuverProcessor omp(globcnst, sescnst);
 	int hh, mm, err;
 	double ss;
 
-	ProjectFolder = "../Projects/" + inputs[0] + "/";
+	std::string ProjectFolder = "../Projects/" + inputs[0] + "/";
 
 	if (sscanf_s(inputs[1].c_str(), "%d:%d:%lf", &hh, &mm, &ss) != 3)
 	{
@@ -737,7 +745,7 @@ bool Core::RunOMP(std::string inputs[], std::string& errormessage, std::vector<s
 		return true;
 	}
 
-	err = ReadMCTFile(ProjectFolder + inputs[4], ManeuverConstraintsInput);
+	err = ReadMCTFile(ProjectFolder + "OMP/MCT/" + inputs[4] + ".txt", ManeuverConstraintsInput);
 
 	if (err)
 	{
@@ -774,7 +782,7 @@ int Core::RunSkylabLWP(std::string inputs[], std::vector<std::vector<std::string
 	SkylabLWP::SkylabLWPOutputs out;
 	SkylabLWP::SkylabLaunchWindowProcessor slwp(globcnst, sescnst);
 
-	ProjectFolder = "../Projects/" + inputs[0] + "/";
+	std::string ProjectFolder = "../Projects/" + inputs[0] + "/";
 
 	if (LoadStateVector(ProjectFolder + "State Vectors/" + inputs[1], in.sv_T)) return 1;
 	in.CKFactor = std::stod(inputs[2]);
@@ -867,7 +875,7 @@ int Core::AgeOfStateVector(std::string inputs[], double& age) const
 	return 0;
 }
 
-int Core::ReadMCTFile(std::string file, OMP::ManeuverConstraintsTableString& MCT) const
+int Core::ReadMCTFile(std::string file, OMP::ManeuverConstraintsTableInput& MCT) const
 {
 	// INPUTS:
 	// file = file name
@@ -1539,4 +1547,9 @@ int Core::StateVectorConverter(int* iInputs, double* dInputs, std::vector<std::s
 	StateVectorToString(sv_out, data);
 
 	return 0;
+}
+
+std::string Core::GetProjectFolder(const std::string& projectName) const
+{
+	return ("../Projects/" + projectName + "/");
 }

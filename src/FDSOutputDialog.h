@@ -25,4 +25,21 @@ class FDSOutputDialog : public wxFrame
 {
 public:
     FDSOutputDialog(const wxString& title, const std::vector<std::string>& data);
+
+    void OnMouseEvent(wxMouseEvent& event);
+    void SaveData(wxCommandEvent& event);
+private:
+
+    void DumpData(const std::string& fn);
+
+    wxTextCtrl* textField;
+
+    std::string filename;
+
+    enum FDSOutputDialogEvents
+    {
+        ID_DATA_SAVE
+    };
+
+    DECLARE_EVENT_TABLE()
 };

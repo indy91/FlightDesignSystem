@@ -20,13 +20,14 @@ program. If not, see <https://www.gnu.org/licenses/>.
 #include <vector>
 #include <string>
 #include "OrbMech.h"
+#include <array>
 
 namespace OMP
 {
 	// CONSTANTS
-	const unsigned MAXMANEUVERS = 40U;
-	const unsigned MAXMANEUVERNAMELENGTH = 10U;
-	const unsigned MAXSECONDARIES = 9U;
+	const unsigned MAX_MANEUVERS = 40U;
+	const unsigned MAX_MANEUVERNAMELENGTH = 10U;
+	const unsigned MAX_SECONDARIES = 9U;
 
 	class OMPDefs
 	{
@@ -37,8 +38,6 @@ namespace OMP
 			NOSEC, A, ALT, APO, SEC_APS, ARG, ASC, CN, DEC, DSC, EL, LAT, LON, N, NA, NP, OPT, P, PER, RAS, TGTA, TGTP, U,
 			LITI, LITM, LITO, NITI, NITM, NITO, CXYZ, DH, DNOD, DPC, DR, DV, DVLS, DVLV, HD, ITSR, MREV, SEC_NULL, PHA, PIT, VFIL, WEDG, YAW, ELA
 		} SECONDARIES;
-		typedef enum { NOTHRU, PX4, PX3, PX2, MXL, YL, MYL, ZH, ZL, MZH, MZL, M1, M2, OL, OR, OBP } THRUSTERS;
-		typedef enum { NOGUID, M50, P7 } GUID;
 	};
 
 	// CONVERSIONS
@@ -55,27 +54,40 @@ namespace OMP
 	// String to SECONDARIES
 	OMP::OMPDefs::SECONDARIES GetSecondaryType(std::string buf);
 
-	struct SecData
+	// TABLES IN STRING FORM
+	struct SecondaryInput
 	{
-		OMPDefs::SECONDARIES type = OMPDefs::SECONDARIES::NOSEC;
-		double value = 0.0;
+		std::string type;
+		std::string value;
 	};
 
 	struct ManeuverConstraintsInput
 	{
-		std::string Name;			// Maneuver name
-		std::string Type;			// Maneuver type
-		std::string Threshold;		// Threshold type
-		std::string ThresholdValue; // Value associated with threshold
-		std::string Secondary[9];
-		std::string SecondaryValues[9];
+		std::string name;			// Maneuver name
+		std::string type;			// Maneuver type
+		std::string thresholdType;	// Threshold type
+		std::string thresholdValue; // Value associated with threshold
+		std::array<SecondaryInput, MAX_SECONDARIES> secondaries{};
 	};
 
-	// MCT with strings
-	struct ManeuverConstraintsTableString
+	struct ManeuverConstraintsTableHeader
 	{
-		std::string Comment;
-		std::vector <ManeuverConstraintsInput> Entries;
+		std::string name = "(null)";	// Name of Maneuver Constraints Table
+		std::string comment = "(null)";	// Comment about MCT
+	};
+
+	struct ManeuverConstraintsTableInput
+	{
+		ManeuverConstraintsTableHeader header;
+		std::vector<ManeuverConstraintsInput> table;
+	};
+
+	// TABLES IN INTERNAL FORMAT
+
+	struct SecData
+	{
+		OMPDefs::SECONDARIES type = OMPDefs::SECONDARIES::NOSEC;
+		double value = 0.0;
 	};
 
 	struct ManeuverConstraints
@@ -83,15 +95,15 @@ namespace OMP
 		std::string name;
 		OMPDefs::MANTYPE type;
 		OMPDefs::THRESHOLD threshold;
-		double thresh_num;	//time, delta time or revs
+		double thresh_num = 0.0;	//time, delta time or revs
 		std::vector<SecData> secondaries;
 	};
 
 	// Parsed MCT
 	struct ManeuverConstraintsTableParsed
 	{
-		std::string Comment;
-		std::vector <ManeuverConstraints> Entries;
+		ManeuverConstraintsTableHeader Header;
+		std::vector<ManeuverConstraints> Table;
 	};
 
 	struct ITERCONSTR
@@ -125,6 +137,8 @@ namespace OMP
 
 	struct MANEVALDATA
 	{
+		MANEVALDATA();
+
 		std::string type;
 		std::string name;
 		double DVMag;
@@ -143,12 +157,23 @@ namespace OMP
 		double Ydot;
 		bool sunrise;
 		double TTS;
+
+		// Additional data
+		bool ChaserMan; //true = chaser, false = target
+		OrbMech::StateVector sv_before;
+		VECTOR3 V_after;
 	};
 
 	struct MANEVALTABLE
 	{
+		MANEVALTABLE();
+
 		//Header
 
+		// Name of Maneuver Evaluation Table
+		std::string Name;
+		// Comment about MET
+		std::string Comment;
 		// Chaser state vector GMT
 		double GMT_C;
 		// Targer state vector GMT
@@ -206,12 +231,12 @@ namespace OMP
 
 		// PARSING
 		// Convert vector of MCT file lines to string format
-		static int ConvertFileToMCTStrings(const std::vector<std::string> &file, ManeuverConstraintsTableString &tab);
+		static int ConvertFileToMCTStrings(const std::vector<std::string> &file, ManeuverConstraintsTableInput&tab);
 		// Convert MCT string format to file format
-		static int ConvertMCTStringsToFile(const ManeuverConstraintsTableString& tab, std::vector<std::string>& file);
+		static int ConvertMCTStringsToFile(const ManeuverConstraintsTableInput& tab, std::vector<std::string>& file);
 
 		//Parse input to internal format
-		bool ParseManeuverConstraintsTable(const ManeuverConstraintsTableString& tab_in, ManeuverConstraintsTableParsed& tab_out, std::string &errormessage);
+		bool ParseManeuverConstraintsTable(const ManeuverConstraintsTableInput& tab_in, ManeuverConstraintsTableParsed& tab_out, std::string &errormessage);
 		
 		//Run OMP
 		void Calculate(const OMPInputs& in, OMPOutputs &out);

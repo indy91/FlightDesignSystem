@@ -56,7 +56,7 @@ public:
     void CalculateDayOfYear(wxCommandEvent& event);
     void CalculateEphemerisDT(wxCommandEvent& event);
     void OnButton_LWP_LVDC_Export(wxCommandEvent& event);
-    void OnButton_View_MCT(wxCommandEvent& event);
+    void OnButton_Load_MCT(wxCommandEvent& event);
     void OnButton_Save_MCT(wxCommandEvent& event);
     void OnButton_MCT_Load_Template(wxCommandEvent& event);
     void OnButton_MCT_Delete_Maneuver(wxCommandEvent& event);
@@ -72,7 +72,7 @@ public:
     void ChangeLoadSVPageLabels(wxCommandEvent& event);
     void OnButtonLoadSVConvert(wxCommandEvent& event);
     void OnButton_LoadSV_Save(wxCommandEvent& event);
-private:
+    void OncomboStateVectorCoordinateSystemChange(wxCommandEvent& event);
 
     struct wxTextCtrlData
     {
@@ -106,6 +106,7 @@ private:
     int SetConstants();
     void ShuttleLWP_Execute(bool IsLW);
     void ViewMCT(const wxString &filepath);
+    void SetStateVectorFormatToolTip();
 
     // Text parsing
     int GetInteger(wxTextCtrl* text, const wxString& name, int* val);
@@ -303,6 +304,9 @@ private:
     wxTextCtrl* textLoadSV_Output;
 
     Core* core;
+    
+    // Currently loaded project name
+    wxString projectName;
 
     // Save data
     std::vector<wxTextCtrlData> textCtrlData;

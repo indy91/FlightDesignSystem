@@ -32,13 +32,13 @@ public:
 	int SetConstants(int world, int Year, int Month, int Day, double EDT);
 
 	int RunLWP(std::string inputs[], std::vector<std::vector<std::string>> &data);
-	int SaveLWPStateVector(std::string filename);
-	int LWPExportForLVDC(std::string inputs[]);
+	int SaveLWPStateVector(const std::string& projectName, const std::string& filename);
+	int LWPExportForLVDC(const std::string& projectName, std::string inputs[]);
 
 	// Shuttle LWP
 	int RunShuttleLWP(bool IsLW, std::string strInputs[], double *dInputs, int *iInputs, std::vector<std::string>& data);
-	int ShuttleLTPExport();
-	int SaveShuttleLWPStateVector(std::string filename);
+	int ShuttleLTPExport(const std::string& projectName);
+	int SaveShuttleLWPStateVector(const std::string& projectName, const std::string& filename);
 
 	bool RunOMP(std::string inputs[], std::string &errormessage, std::vector<std::vector<std::string>>& data);
 
@@ -47,7 +47,7 @@ public:
 	int AgeOfStateVector(std::string inputs[], double& age) const;
 
 	// OMP
-	int ReadMCTFile(std::string file, OMP::ManeuverConstraintsTableString &MCT) const;
+	int ReadMCTFile(std::string file, OMP::ManeuverConstraintsTableInput&MCT) const;
 
 	// State vector converter
 	int StateVectorConverter(int* iInputs, double* dInputs, std::vector<std::string>& data);
@@ -60,23 +60,24 @@ public:
 	int GetEphemerisDT(double& EDT) const;
 protected:
 
-	//General
+	// General
 	int SetGlobalConstants(int world);
 	int SetSessionConstants(int world, int Year, int Month, int Day, double EDT);
 	void SetLaunchTime(int H, int M, double S);
 
-	//File parsing
+	// File parsing
 	void SaveStateVector(std::string file, const OrbMech::StateVector& sv);
 	int LoadStateVector(std::string file, OrbMech::StateVector& sv) const;
 	void StateVectorToString(const OrbMech::StateVector& sv, std::vector<std::string>& data) const;
 
-	//OMP
-	OMP::ManeuverConstraintsTableString ManeuverConstraintsInput;
+	std::string GetProjectFolder(const std::string& projectName) const;
+
+	// OMP
 	std::string OMPChaserFile, OMPTargetFile, OMPMCTFile;
 	OrbMech::StateVector sv_C, sv_T;
 	OMP::OMPOutputs OMPOutput;
 
-	//LWP
+	// LWP
 	OrbMech::StateVector PVTABC, PVTABT;
 	LWP::LWPSummaryTable LWPSummaryTable;
 
@@ -85,6 +86,5 @@ protected:
 
 	OrbMech::GlobalConstants globcnst;
 	OrbMech::SessionConstants sescnst;
-	std::string ProjectFolder;
 	bool Initialized;
 };

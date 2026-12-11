@@ -54,7 +54,7 @@ enum
     ID_Button_SV_Save,
     ID_Button_SV_New,
     ID_Button_LWP_LVDC_Export,
-    ID_Button_MCT_View,
+    ID_Button_MCT_Load,
     ID_Button_MCT_Save,
     ID_Button_MCT_Load_Template,
     ID_Button_MCT_Delete_Mnvr,
@@ -69,7 +69,8 @@ enum
     ID_Button_ShuttleLWP_SaveStateVector,
     ID_LoadSVPageLabels,
     ID_LoadSV_Convert,
-    ID_LoadSV_Save
+    ID_LoadSV_Save,
+    ID_comboStateVectorCoordinateSystem
 };
 
 BEGIN_EVENT_TABLE(FDSFrame, wxFrame)
@@ -93,7 +94,7 @@ EVT_TEXT(ID_TextBox_EDT, FDSFrame::CalculateDayOfYear)
 EVT_BUTTON(ID_Button_EDT, FDSFrame::CalculateEphemerisDT)
 EVT_CHOICE(ID_World, FDSFrame::CalculateDayOfYear)
 EVT_BUTTON(ID_Button_LWP_LVDC_Export, FDSFrame::OnButton_LWP_LVDC_Export)
-EVT_BUTTON(ID_Button_MCT_View, FDSFrame::OnButton_View_MCT)
+EVT_BUTTON(ID_Button_MCT_Load, FDSFrame::OnButton_Load_MCT)
 EVT_BUTTON(ID_Button_MCT_Save, FDSFrame::OnButton_Save_MCT)
 EVT_BUTTON(ID_Button_MCT_Load_Template, FDSFrame::OnButton_MCT_Load_Template)
 EVT_BUTTON(ID_Button_MCT_Delete_Mnvr, FDSFrame::OnButton_MCT_Delete_Maneuver)
@@ -108,6 +109,7 @@ EVT_CHOICE(ID_LoadSVPageLabels, FDSFrame::ChangeLoadSVPageLabels)
 EVT_BUTTON(ID_LoadSV_Convert, FDSFrame::OnButtonLoadSVConvert)
 EVT_BUTTON(ID_LoadSV_Save, FDSFrame::OnButton_LoadSV_Save)
 EVT_GRID_CMD_CELL_CHANGED(wxID_MCT_EDITOR, FDSFrame::OnMCTEditorCellChange)
+EVT_COMBOBOX(ID_comboStateVectorCoordinateSystem, FDSFrame::OncomboStateVectorCoordinateSystemChange)
 END_EVENT_TABLE()
 
 bool MyApp::OnInit()
@@ -121,6 +123,7 @@ FDSFrame::FDSFrame(const wxString& title)
     : wxFrame(NULL, wxID_ANY, title)
 {
     core = NULL;
+    projectName = "Test";
 
     // Create a top-level panel to hold all the contents of the frame
     wxPanel* panel = new wxPanel(this, wxID_ANY);
@@ -198,7 +201,7 @@ void FDSFrame::AddConfigPage()
     Y = minY;
 
     new wxStaticText(panel1, wxID_ANY, "Project", wxPoint(minX, Y + difftext));
-    textProjectFile = new wxTextCtrl(panel1, ID_TextBox_1, "Test", wxPoint(minX + diffX, Y));
+    textProjectFile = new wxTextCtrl(panel1, ID_TextBox_1, projectName, wxPoint(minX + diffX, Y));
     Y += diffY;
 
    new wxButton(panel1, ID_Button_Save, wxT("Save"),
@@ -1166,24 +1169,14 @@ void FDSFrame::AddOMPPage()
     textOMP_Target->SetToolTip(wxT("Target state vector file"));
     Y += diffY;
 
-    new wxStaticText(panel3, wxID_ANY, "MCT", wxPoint(minX, Y + difftext));
-    Add(textOMP_MCT = new wxTextCtrl(panel3, wxID_ANY, "SL-2 MCT.txt", wxPoint(minX + diffX, Y)), "/OMP/MCT");
-    textOMP_MCT->SetToolTip(wxT("Maneuver constraints table file"));
-
-    new wxButton(panel3, ID_Button_MCT_View, wxT("View"),
-        wxPoint(minX + diffX + 150, Y), wxDefaultSize);
-
-    Y += diffY;
-
-    new wxButton(panel3, ID_Button_OMPGenerate, wxT("Generate"),
-        wxPoint(10, 514), wxDefaultSize);
-
     //MCT
 
     minX = 550;
     Y = 10;
 
-    new wxStaticText(panel3, wxID_ANY, "Maneuver Constraints Table", wxPoint(minX, Y));
+    new wxStaticText(panel3, wxID_ANY, "Maneuver Constraints Table", wxPoint(minX, Y + difftext));
+    Add(textOMP_MCT = new wxTextCtrl(panel3, wxID_ANY, "SL-2 MCT", wxPoint(minX + 160, Y)), "/OMP/MCT");
+    textOMP_MCT->SetToolTip(wxT("Maneuver constraints table file (without file extension)"));
 
     new wxStaticText(panel3, wxID_ANY, "Comment:", wxPoint(minX - 100, 30 + Y + difftext));
     textOMP_MCT_Comment = new wxTextCtrl(panel3, wxID_ANY, "(null)", wxPoint(550 + diffX - 100, 30 + Y), wxSize(384, -1));
@@ -1233,20 +1226,24 @@ void FDSFrame::AddOMPPage()
 
     Y = 400;
 
+    new wxButton(panel3, ID_Button_MCT_Load, wxT("Load File"),
+        wxPoint(350, Y), wxSize(90,-1));
 
-    new wxButton(panel3, ID_Button_MCT_Load_Template, wxT("Load Template"),
-        wxPoint(450, Y), wxDefaultSize);
+    new wxButton(panel3, ID_Button_MCT_Save, wxT("Save File"),
+        wxPoint(450, Y), wxSize(90, -1));
 
     new wxButton(panel3, ID_Button_MCT_Delete_Mnvr, wxT("Delete Mnvr"),
-        wxPoint(560, Y), wxDefaultSize);
+        wxPoint(550, Y), wxSize(90, -1));
 
     new wxButton(panel3, ID_Button_MCT_Insert_Mnvr, wxT("Insert Mnvr"),
-        wxPoint(660, Y), wxDefaultSize);
+        wxPoint(650, Y), wxSize(90, -1));
 
-    Y += 64;
+    new wxButton(panel3, ID_Button_MCT_Load_Template, wxT("Load Template"),
+        wxPoint(750, Y), wxSize(90, -1));
 
-    new wxButton(panel3, ID_Button_MCT_Save, wxT("Save"),
-        wxPoint(450, Y), wxDefaultSize);
+    new wxButton(panel3, ID_Button_OMPGenerate, wxT("OMP Execute"),
+        wxPoint(850, Y), wxSize(90, -1));
+
 }
 
 void FDSFrame::AddSkylabLWPPage()
@@ -1462,13 +1459,13 @@ void FDSFrame::AddStateVectorPage()
     strings.Add("J2000");
     strings.Add("M50");
     strings.Add("TLE");
-    comboStateVectorCoordinateSystem = new wxChoice(panel5, wxID_ANY, wxPoint(minX + diffX, Y), wxDefaultSize, strings);
+    comboStateVectorCoordinateSystem = new wxChoice(panel5, ID_comboStateVectorCoordinateSystem, wxPoint(minX + diffX, Y), wxDefaultSize, strings);
     comboStateVectorCoordinateSystem->SetSelection(0);
     Y += diffY;
 
     new wxStaticText(panel5, wxID_ANY, "SV", wxPoint(minX, Y + difftext));
     textStateVectorData = new wxTextCtrl(panel5, wxID_ANY, wxEmptyString, wxPoint(minX + diffX, Y), wxSize(450, 80), wxTE_MULTILINE);
-    textStateVectorData->SetToolTip(wxT("State vector in coordinate system specific format"));
+    SetStateVectorFormatToolTip();
     Y += diffY * 3;
 
     new wxStaticText(panel5, wxID_ANY, "Weight", wxPoint(minX, Y + difftext));
@@ -1680,7 +1677,7 @@ void FDSFrame::OnButtonLWPGenerate(wxCommandEvent& event)
 
     std::string inputs[39];
 
-    inputs[0] = StringFromTextBox(textProjectFile);
+    inputs[0] = projectName;
     inputs[1] = StringFromTextBox(textLWPTargetVector);
     inputs[2] = StringFromTextBox(textLWPCKFactor);
     inputs[3] = StringFromTextBox(textLWPCArea);
@@ -1892,8 +1889,7 @@ void FDSFrame::OnButtonLWPSaveStateVector(wxCommandEvent& event)
     if (dialog.ShowModal() == wxID_OK)
     {
         wxString str = dialog.GetValue();
-        wxString project = textProjectFile->GetLineText(0);
-        wxString path = "../Projects/" + project + "/State Vectors/";
+        wxString path = "../Projects/" + projectName + "/State Vectors/";
         wxString filepath = path + str;
 
         //Save file
@@ -1919,7 +1915,7 @@ void FDSFrame::OnButtonLWPSaveStateVector(wxCommandEvent& event)
         }
         file.Close();
 
-        core->SaveLWPStateVector(str.ToStdString());
+        core->SaveLWPStateVector(projectName.ToStdString(), str.ToStdString());
     }
 }
 
@@ -1945,7 +1941,7 @@ void FDSFrame::OnButtonOMPGenerate(wxCommandEvent& event)
 
     std::string inputs[5];
 
-    inputs[0] = StringFromTextBox(textProjectFile);
+    inputs[0] = projectName;
     inputs[1] = StringFromTextBox(textOMP_GMTLO);
     inputs[2] = StringFromTextBox(textOMP_Chaser);
     inputs[3] = StringFromTextBox(textOMP_Target);
@@ -1983,7 +1979,7 @@ void FDSFrame::OnButtonSkylabLWPGenerate(wxCommandEvent& event)
 {
     std::string inputs[28];
 
-    inputs[0] = StringFromTextBox(textProjectFile);
+    inputs[0] = projectName;
     inputs[1] = StringFromTextBox(textSkylabLWP_TargetVector);
     inputs[2] = StringFromTextBox(textSkylabLWP_CKFactor);
     inputs[3] = StringFromTextBox(textSkylabLWP_CArea);
@@ -2151,6 +2147,8 @@ void FDSFrame::OnButton_Save(wxCommandEvent& event)
         {
             CreateDirectory((folder + "/Outputs").c_str(), NULL);
             CreateDirectory((folder + "/State Vectors").c_str(), NULL);
+            CreateDirectory((folder + "/OMP").c_str(), NULL);
+            CreateDirectory((folder + "/OMP/MCT").c_str(), NULL);
         }
     }
     else
@@ -2191,6 +2189,9 @@ void FDSFrame::OnButton_Save(wxCommandEvent& event)
 
     delete config;
 
+    // Save project name
+    projectName = project;
+
     SetStatusText("Save successful!");
 }
 
@@ -2222,6 +2223,9 @@ void FDSFrame::OnButton_Load(wxCommandEvent& event)
 
     delete config;
 
+    // Save project name
+    projectName = project;
+
     if (SetConstants())
     {
         SetStatusText("Project loaded, but initialization failed!");
@@ -2247,8 +2251,7 @@ void FDSFrame::ReloadStateVectorPage()
     //State Vector page. Load list of state vectors
     StateVectorList->DeleteAllItems();
 
-    wxString project = textProjectFile->GetLineText(0);
-    wxString path = "../Projects/" + project + "/State Vectors/";
+    wxString path = "../Projects/" + projectName + "/State Vectors/";
 
     wxDir dir(path);
 
@@ -2287,8 +2290,7 @@ void FDSFrame::StateVectorSelected(wxListEvent& event)
 
     wxString str = item.GetText();
 
-    wxString project = textProjectFile->GetLineText(0);
-    wxString path = "../Projects/" + project + "/State Vectors/";
+    wxString path = "../Projects/" + projectName + "/State Vectors/";
 
     wxString filepath = path + str;
 
@@ -2315,12 +2317,11 @@ void FDSFrame::OnButton_StateVector_Check(wxCommandEvent& event)
 
 void FDSFrame::OnButton_StateVector_Save(wxCommandEvent& event)
 {
-    wxString project = textProjectFile->GetLineText(0);
     wxString filename = textStateVectorFileName->GetLineText(0);
 
-    if (project == "" || filename == "") return;
+    if (projectName == "" || filename == "") return;
 
-    wxString filepath = "../Projects/" + project + "/State Vectors/" + filename;
+    wxString filepath = "../Projects/" + projectName + "/State Vectors/" + filename;
 
     wxTextFile file(filepath);
     if (!file.Open())
@@ -2352,8 +2353,7 @@ void FDSFrame::OnButton_StateVector_New(wxCommandEvent& event)
     if (dialog.ShowModal() == wxID_OK)
     {
         wxString filename = dialog.GetValue();
-        wxString project = textProjectFile->GetLineText(0);
-        wxString filepath = "../Projects/" + project + "/State Vectors/" + filename;
+        wxString filepath = "../Projects/" + projectName + "/State Vectors/" + filename;
 
         wxTextFile file(filepath);
 
@@ -2444,6 +2444,7 @@ int FDSFrame::ParseStateVectorFile(wxTextFile* file)
 
     // Output
     comboStateVectorCoordinateSystem->SetSelection(coord - 1);
+    SetStateVectorFormatToolTip();
     textStateVectorData->Clear();
     textStateVectorData->AppendText(sv[0]);
     textStateVectorData->AppendText("\n" + sv[1]);
@@ -2558,7 +2559,7 @@ void FDSFrame::UpdateOrbitData()
 
     std::string data[2];
 
-    data[0] = StringFromTextBox(textProjectFile);
+    data[0] = projectName;
     data[1] = std::string(str.mb_str());
 
     if (core->AgeOfStateVector(data, age)) return;
@@ -2798,7 +2799,7 @@ void FDSFrame::OnButton_LWP_LVDC_Export(wxCommandEvent& event)
 
     inputs[0] = StringFromTextBox(textLWP_Export_T_minus);
 
-    if (core->LWPExportForLVDC(inputs))
+    if (core->LWPExportForLVDC(projectName.ToStdString(), inputs))
     {
         SetStatusText("Error exporting LVDC data!");
         return;
@@ -2807,12 +2808,11 @@ void FDSFrame::OnButton_LWP_LVDC_Export(wxCommandEvent& event)
     SetStatusText("LVDC data successfully exported!");
 }
 
-void FDSFrame::OnButton_View_MCT(wxCommandEvent& event)
+void FDSFrame::OnButton_Load_MCT(wxCommandEvent& event)
 {
     wxString str = textOMP_MCT->GetLineText(0);
-    wxString project = textProjectFile->GetLineText(0);
-    wxString path = "../Projects/" + project + "/";
-    wxString filepath = path + str;
+    wxString path = "../Projects/" + projectName + "/OMP/MCT/";
+    wxString filepath = path + str + ".txt";
 
     if (!wxFile::Exists(filepath))
     {
@@ -2837,7 +2837,7 @@ void FDSFrame::ViewMCT(const wxString& filepath)
     unsigned i, j;
     std::string strtemp;
     std::vector<std::string> data;
-    OMP::ManeuverConstraintsTableString mct;
+    OMP::ManeuverConstraintsTableInput mct;
 
     // Delete all old lines
     for (i = 0; i < 40; i++)
@@ -2861,29 +2861,29 @@ void FDSFrame::ViewMCT(const wxString& filepath)
 
     // Assign to text boxes
     textOMP_MCT_Comment->Clear();
-    textOMP_MCT_Comment->AppendText(mct.Comment);
+    textOMP_MCT_Comment->AppendText(mct.header.comment);
 
-    for (i = 0; i < mct.Entries.size(); i++)
+    for (i = 0; i < mct.table.size(); i++)
     {
-        textOMP_MCT_Editor->SetCellValue(i, 0, mct.Entries[i].Name);
-        textOMP_MCT_Editor->SetCellValue(i, 1, mct.Entries[i].Type);
-        textOMP_MCT_Editor->SetCellValue(i, 2, mct.Entries[i].Threshold);
-        textOMP_MCT_Editor->SetCellValue(i, 3, mct.Entries[i].ThresholdValue);
+        textOMP_MCT_Editor->SetCellValue(i, 0, mct.table[i].name);
+        textOMP_MCT_Editor->SetCellValue(i, 1, mct.table[i].type);
+        textOMP_MCT_Editor->SetCellValue(i, 2, mct.table[i].thresholdType);
+        textOMP_MCT_Editor->SetCellValue(i, 3, mct.table[i].thresholdValue);
         for (j = 0; j < 9; j++)
         {
-            textOMP_MCT_Editor->SetCellValue(i, 4 + j * 2, mct.Entries[i].Secondary[j]);
-            textOMP_MCT_Editor->SetCellValue(i, 5 + j * 2, mct.Entries[i].SecondaryValues[j]);
+            textOMP_MCT_Editor->SetCellValue(i, 4 + j * 2, mct.table[i].secondaries[j].type);
+            textOMP_MCT_Editor->SetCellValue(i, 5 + j * 2, mct.table[i].secondaries[j].value);
         }
     }
 }
 
 void FDSFrame::OnButton_Save_MCT(wxCommandEvent& event)
 {
-    OMP::ManeuverConstraintsTableString mct;
+    OMP::ManeuverConstraintsTableInput mct;
     OMP::ManeuverConstraintsInput entry;
 
     // Get comment
-    mct.Comment = textOMP_MCT_Comment->GetLineText(0);
+    mct.header.comment = textOMP_MCT_Comment->GetLineText(0);
 
     // Get maneuvers
     unsigned i, j;
@@ -2892,17 +2892,17 @@ void FDSFrame::OnButton_Save_MCT(wxCommandEvent& event)
     {
         if (textOMP_MCT_Editor->GetCellValue(i, 0) == "") break;
 
-        entry.Name = textOMP_MCT_Editor->GetCellValue(i, 0);
-        entry.Type = textOMP_MCT_Editor->GetCellValue(i, 1);
-        entry.Threshold = textOMP_MCT_Editor->GetCellValue(i, 2);
-        entry.ThresholdValue = textOMP_MCT_Editor->GetCellValue(i, 3);
+        entry.name = textOMP_MCT_Editor->GetCellValue(i, 0);
+        entry.type = textOMP_MCT_Editor->GetCellValue(i, 1);
+        entry.thresholdType = textOMP_MCT_Editor->GetCellValue(i, 2);
+        entry.thresholdValue = textOMP_MCT_Editor->GetCellValue(i, 3);
 
         for (j = 0; j < 9; j++)
         {
-            entry.Secondary[j] = textOMP_MCT_Editor->GetCellValue(i, 4 + j * 2);
-            entry.SecondaryValues[j] = textOMP_MCT_Editor->GetCellValue(i, 5 + j * 2);
+            entry.secondaries[j].type = textOMP_MCT_Editor->GetCellValue(i, 4 + j * 2);
+            entry.secondaries[j].value = textOMP_MCT_Editor->GetCellValue(i, 5 + j * 2);
         }
-        mct.Entries.push_back(entry);
+        mct.table.push_back(entry);
     }
 
     // Convert to strings
@@ -2910,9 +2910,8 @@ void FDSFrame::OnButton_Save_MCT(wxCommandEvent& event)
     OMP::OrbitalManeuverProcessor::ConvertMCTStringsToFile(mct, array);
 
     wxString str = textOMP_MCT->GetLineText(0);
-    wxString project = textProjectFile->GetLineText(0);
-    wxString path = "../Projects/" + project + "/";
-    wxString filepath = path + str;
+    wxString path = "../Projects/" + projectName + "/OMP/MCT/";
+    wxString filepath = path + str + ".txt";
 
     //Save file
     wxTextFile file(filepath);
@@ -3073,7 +3072,7 @@ void FDSFrame::ShuttleLWP_Execute(bool IsLW)
     }
     RefSet -= 1;
 
-    strInputs[0] = StringFromTextBox(textProjectFile);
+    strInputs[0] = projectName;
     strInputs[1] = StringFromTextBox(textShuttleLWPTargetVector);
 
     if (GetDouble(textShuttleLWP_YSMAX, "YSMAX", &dInputs[0])) return;
@@ -3186,12 +3185,11 @@ void FDSFrame::OnButton_ShuttleLWP_Export(wxCommandEvent& event)
     // Write FDO MFD mission file
     if (ExportFDOMFDMissionFile())
     {
-        SetStatusText("Shuttle LWP export failed!");
         return;
     }
 
     // File with targeting data
-    if (core->ShuttleLTPExport())
+    if (core->ShuttleLTPExport(projectName.ToStdString()))
     {
         SetStatusText("Shuttle LWP export failed!");
         return;
@@ -3204,8 +3202,7 @@ int FDSFrame::ExportFDOMFDMissionFile()
 {
     // FDO MFD mission file
     wxString str, filepath;
-    wxString project = textProjectFile->GetLineText(0);
-    wxString path = "../Projects/" + project + "/";
+    wxString path = "../Projects/" + projectName + "/";
 
     if (core->IsInitialized() == false)
     {
@@ -3250,7 +3247,7 @@ int FDSFrame::ExportFDOMFDMissionFile()
 
     // Save to file
     // Filename
-    str = project + ".txt";
+    str = projectName + ".txt";
     filepath = path + "Outputs/" + str;
 
     wxTextFile file(filepath);
@@ -3306,8 +3303,7 @@ void FDSFrame::OnButtonShuttleLWPSaveStateVector(wxCommandEvent& event)
     if (dialog.ShowModal() == wxID_OK)
     {
         wxString str = dialog.GetValue();
-        wxString project = textProjectFile->GetLineText(0);
-        wxString path = "../Projects/" + project + "/State Vectors/";
+        wxString path = "../Projects/" + projectName + "/State Vectors/";
         wxString filepath = path + str;
 
         //Save file
@@ -3333,7 +3329,7 @@ void FDSFrame::OnButtonShuttleLWPSaveStateVector(wxCommandEvent& event)
         }
         file.Close();
 
-        core->SaveShuttleLWPStateVector(str.ToStdString());
+        core->SaveShuttleLWPStateVector(projectName.ToStdString(), str.ToStdString());
     }
 }
 
@@ -3598,8 +3594,7 @@ void FDSFrame::OnButton_LoadSV_Save(wxCommandEvent& event)
     if (dialog.ShowModal() != wxID_OK) return;
 
     wxString str = dialog.GetValue();
-    wxString project = textProjectFile->GetLineText(0);
-    wxString path = "../Projects/" + project + "/State Vectors/";
+    wxString path = "../Projects/" + projectName + "/State Vectors/";
     wxString filepath = path + str;
 
     //Save file
@@ -3637,6 +3632,11 @@ void FDSFrame::OnButton_LoadSV_Save(wxCommandEvent& event)
     SetStatusText("State vector save successful!");
 }
 
+void FDSFrame::OncomboStateVectorCoordinateSystemChange(wxCommandEvent& event)
+{
+    SetStateVectorFormatToolTip();
+}
+
 void FDSFrame::Add(wxTextCtrl* text, const wxString& config)
 {
     wxTextCtrlData data;
@@ -3665,4 +3665,30 @@ void FDSFrame::Add(wxCheckBox* choice, const wxString& config)
     data.name = config;
 
     checkBoxData.push_back(data);
+}
+
+void FDSFrame::SetStateVectorFormatToolTip()
+{
+    wxString str;
+
+    switch (comboStateVectorCoordinateSystem->GetSelection())
+    {
+    case 0: // TEG
+        str = "Line 1: Position vector in meters\nLine 2: Velocity vector in meters/second\nLine 3: Time (GMT) in seconds";
+        break;
+    case 1: // J2000
+        str = "Coordinates are ecliptic, left-handed:\nLine 1: Position vector in meters\nLine 2: Velocity vector in meters/second\nLine 3: Time (MJD in TDB) in days";
+        break;
+    case 2: // M50
+        str = "Line 1: Position vector in meters\nLine 2: Velocity vector in meters/second\nLine 3: Time (MJD in TDB) in days";
+        break;
+    case 3: // TLE
+        str = "Line 1 and 2 from the Two-Line Elements set";
+        break;
+    default:
+        str = "Error";
+        break;
+    }
+
+    textStateVectorData->SetToolTip(str);
 }
